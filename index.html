@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>RUST TO BRASS — Clockwork Restoration</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+      <canvas id="overlay-canvas"></canvas>
+
+      <!-- Live HUD during play -->
+      <div id="hud" class="hud hidden">
+        <div class="hud-top">
+          <div class="hud-pill brass-pill" id="brass-counter-anchor">
+            <span class="pill-icon">⚙</span>
+            <div class="pill-col">
+              <span class="pill-label">ЛАТУНЬ</span>
+              <span class="pill-value" id="hud-brass">0</span>
+            </div>
+          </div>
+
+          <div class="steam-bar-wrap">
+            <div class="steam-bar-header">
+              <span class="steam-title" id="hud-sector-name">СЕКТОР 01 · ХРОНОМЕТР</span>
+              <span class="steam-time" id="hud-time">40.0с</span>
+            </div>
+            <div class="steam-bar-track">
+              <div class="steam-bar-fill" id="hud-steam-fill"></div>
+              <div class="steam-bar-glow"></div>
+            </div>
+            <div class="steam-subrow">
+              <span id="hud-gears">ШЕСТЕРНИ: 0 / 9</span>
+              <span id="hud-clean">ОЧИСТКА: 0%</span>
+            </div>
+          </div>
+
+          <div class="hud-right-group">
+            <div class="hud-pill combo-pill" id="hud-combo-wrap">
+              <span class="pill-label">КОМБО</span>
+              <span class="pill-value combo-val" id="hud-combo">×1.0</span>
+            </div>
+            <button class="icon-btn" id="btn-end-run" title="К дереву прокачки">ДЕРЕВО</button>
+            <button class="icon-btn" id="btn-mute" title="Звук">🔊</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Minimal Intro Overlay (player can immediately rub rust on canvas behind it!) -->
+      <div id="intro-overlay" class="intro-overlay">
+        <div class="intro-banner">
+          <div class="intro-eyebrow">РЕСТАВРАЦИЯ ЧАСОВОГО МЕХАНИЗМА</div>
+          <h1 class="intro-title">RUST <span>TO</span> BRASS</h1>
+          <p class="intro-sub">
+            Зажми ЛКМ / Пробел для <b>Турбо-шлифовки</b> и отпускай в бирюзовой зоне нагрева для <b>Пар-сброса</b>!
+            Взрывай красные болты и успевай гасить аварийные клапаны (+4.5с).
+          </p>
+          <div class="intro-actions">
+            <button class="btn-primary" id="btn-start-run">ЗАПУСТИТЬ ДАВЛЕНИЕ</button>
+            <button class="btn-ghost hidden" id="btn-intro-tree">ДЕРЕВО ПРОКАЧКИ</button>
+          </div>
+          <div class="intro-hint" id="intro-hint">Попробуй провести по шестерне прямо на экране →</div>
+        </div>
+      </div>
+
+      <!-- End-of-Run Summary Modal -->
+      <div id="summary-modal" class="modal-backdrop hidden">
+        <div class="modal-card summary-card">
+          <div class="modal-badge" id="summary-badge">ДАВЛЕНИЕ ПАРА ИСЧЕРПАНО</div>
+          <h2 class="modal-title" id="summary-title">ЗАБЕГ ЗАВЕРШЁН</h2>
+          <div class="summary-grid">
+            <div class="stat-box">
+              <span class="stat-label">СОБРАНО ЛАТУНИ</span>
+              <span class="stat-num brass-text" id="sum-brass">+0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">ЗАПУЩЕНО ШЕСТЕРЁН</span>
+              <span class="stat-num cyan-text" id="sum-gears">0 / 9</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">ОЧИСТКА СЕКТОРА</span>
+              <span class="stat-num" id="sum-clean">0%</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">МАКС. КОМБО</span>
+              <span class="stat-num gold-text" id="sum-combo">×1.0</span>
+            </div>
+          </div>
+
+          <div class="reward-row">
+            <button class="btn-reward" id="btn-ad-steam">
+              <span class="ad-tag">AD</span>
+              <span>+20 СЕК ПАРА</span>
+            </button>
+            <button class="btn-reward" id="btn-ad-double">
+              <span class="ad-tag">AD</span>
+              <span>×2 ЛАТУНИ ЗА ЗАБЕГ</span>
+            </button>
+          </div>
+
+          <div class="summary-actions">
+            <button class="btn-primary" id="btn-go-tree">ДЕРЕВО ПРОКАЧКИ</button>
+            <button class="btn-secondary" id="btn-quick-retry">ЕЩЁ ЗАБЕГ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Upgrade Tree Screen -->
+      <div id="tree-screen" class="tree-screen hidden">
+        <canvas id="tree-canvas"></canvas>
+
+        <div class="tree-topbar">
+          <div class="tree-brand">
+            <span class="tree-title">МАСТЕРСКАЯ · ДЕРЕВО ПРОКАЧКИ</span>
+            <span class="tree-sub">Перетаскивай граф · Колесо / щипок для зума</span>
+          </div>
+
+          <div class="tree-center-controls">
+            <div class="sector-switcher" id="sector-switcher"></div>
+          </div>
+
+          <div class="tree-right">
+            <div class="hud-pill brass-pill">
+              <span class="pill-icon">⚙</span>
+              <div class="pill-col">
+                <span class="pill-label">ЛАТУНЬ</span>
+                <span class="pill-value" id="tree-brass">0</span>
+              </div>
+            </div>
+            <button class="btn-primary btn-launch" id="btn-tree-play">В СЕКТОР ▶</button>
+          </div>
+        </div>
+
+        <div class="tree-legend">
+          <span class="leg-item"><i class="dot dot-tool"></i>Инструмент</span>
+          <span class="leg-item"><i class="dot dot-synergy"></i>Синергии</span>
+          <span class="leg-item"><i class="dot dot-bot"></i>Роботы</span>
+          <span class="leg-item"><i class="dot dot-steam"></i>Пар и сектора</span>
+        </div>
+
+        <div class="tree-zoom-controls">
+          <button class="zoom-btn" id="btn-zoom-in">+</button>
+          <button class="zoom-btn" id="btn-zoom-reset">⌖</button>
+          <button class="zoom-btn" id="btn-zoom-out">−</button>
+          <button class="zoom-btn reset-save-btn" id="btn-reset-save" title="Сбросить прогресс">↺</button>
+        </div>
+
+        <!-- Node inspector card (works cleanly on both mouse hover/click and mobile tap) -->
+        <div id="node-inspector" class="node-inspector hidden">
+          <div class="insp-head">
+            <span class="insp-icon" id="insp-icon">⚙</span>
+            <div class="insp-titles">
+              <div class="insp-name" id="insp-name">Узел</div>
+              <div class="insp-lvl" id="insp-lvl">Ур. 0 / 3</div>
+            </div>
+          </div>
+          <p class="insp-desc" id="insp-desc"></p>
+          <div class="insp-footer">
+            <span class="insp-cost" id="insp-cost">⚙ 50</span>
+            <button class="btn-primary btn-buy" id="btn-buy-node">УЛУЧШИТЬ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Simulated Rewarded Video Overlay (SDK stub) -->
+      <div id="ad-modal" class="modal-backdrop hidden">
+        <div class="modal-card ad-card">
+          <div class="modal-badge">PLATFORM SDK · REWARDED VIDEO STUB</div>
+          <h3 class="modal-title" id="ad-title">Паровая подзарядка...</h3>
+          <div class="ad-progress-track">
+            <div class="ad-progress-fill" id="ad-progress-fill"></div>
+          </div>
+          <p class="ad-note">В релизе здесь вызывается WeChat / Steam / CrazyGames Rewarded Video</p>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
